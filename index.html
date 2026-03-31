@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mohamed Khedr - Khedr C Compiler</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Fira Code', 'Cascadia Code', monospace;
+  background: #0d1117;
+  color: #e6edf3;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #58a6ff, #1f6feb);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.site-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #58a6ff;
+  letter-spacing: -0.3px;
+}
+
+.site-subtitle {
+  font-size: 11px;
+  color: #7d8590;
+  letter-spacing: 0.5px;
+  margin-top: 2px;
+}
+
+.badge {
+  margin-left: auto;
+  background: #1f6feb22;
+  border: 1px solid #1f6feb55;
+  color: #58a6ff;
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+
+.toolbar {
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lang-badge {
+  background: #21262d;
+  border: 1px solid #30363d;
+  color: #79c0ff;
+  font-size: 12px;
+  padding: 4px 12px;
+  border-radius: 6px;
+}
+
+.run-btn {
+  background: #238636;
+  color: #fff;
+  border: 1px solid #2ea043;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 20px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: monospace;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s;
+}
+.run-btn:hover { background: #2ea043; }
+.run-btn:active { background: #1a7f37; transform: scale(0.98); }
+.run-btn:disabled { background: #21262d; color: #7d8590; border-color: #30363d; cursor: not-allowed; }
+
+.clear-btn {
+  background: transparent;
+  color: #7d8590;
+  border: 1px solid #30363d;
+  font-size: 12px;
+  padding: 5px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: monospace;
+  transition: all 0.15s;
+}
+.clear-btn:hover { color: #e6edf3; border-color: #7d8590; }
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #3fb950;
+  box-shadow: 0 0 6px #3fb950aa;
+  margin-left: auto;
+}
+
+.status-txt {
+  font-size: 11px;
+  color: #7d8590;
+}
+
+.editor-area {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 1;
+}
+
+@media (max-width: 700px) {
+  .editor-area { grid-template-columns: 1fr; }
+  .left-pane { border-right: none; border-bottom: 1px solid #30363d; }
+}
+
+.pane-header {
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+  padding: 8px 16px;
+  font-size: 11px;
+  color: #7d8590;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pane-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+.left-pane {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #30363d;
+}
+
+.right-pane { display: flex; flex-direction: column; }
+
+.editor-container {
+  display: flex;
+  flex: 1;
+  background: #0d1117;
+  overflow: auto;
+}
+
+.line-numbers {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 12px 0;
+  background: #0d1117;
+  min-width: 44px;
+  text-align: right;
+  user-select: none;
+  border-right: 1px solid #21262d;
+}
+
+.line-num {
+  font-size: 12px;
+  color: #484f58;
+  line-height: 1.6;
+  font-family: monospace;
+}
+
+.code-editor {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #e6edf3;
+  font-size: 13px;
+  font-family: 'Fira Code', 'Cascadia Code', monospace;
+  line-height: 1.6;
+  padding: 12px 16px;
+  resize: none;
+  tab-size: 4;
+  caret-color: #58a6ff;
+  min-height: 340px;
+}
+
+.output-area {
+  flex: 1;
+  background: #0d1117;
+  font-family: 'Fira Code', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 16px;
+  overflow: auto;
+  min-height: 340px;
+  white-space: pre-wrap;
+}
+
+.output-placeholder { color: #484f58; font-style: italic; }
+.output-success { color: #3fb950; }
+.output-error { color: #f85149; }
+.output-info { color: #58a6ff; }
+.output-result { color: #e6edf3; }
+
+.input-section {
+  border-top: 1px solid #30363d;
+  background: #161b22;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.input-label { font-size: 11px; color: #7d8590; white-space: nowrap; }
+
+.stdin-input {
+  flex: 1;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  color: #e6edf3;
+  font-size: 12px;
+  font-family: monospace;
+  padding: 5px 10px;
+  border-radius: 6px;
+  outline: none;
+}
+.stdin-input:focus { border-color: #1f6feb; }
+
+.footer-bar {
+  background: #1f6feb;
+  padding: 4px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 11px;
+  color: #ffffffcc;
+}
+
+.footer-bar span { opacity: 0.85; }
+
+.spinner {
+  display: none;
+  width: 14px; height: 14px;
+  border: 2px solid #ffffff44;
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-icon">C</div>
+  <div>
+    <div class="site-title">KHEDR C COMPILER</div>
+    <div class="site-subtitle">by Mohamed Khedr &bull; C99 / C11 Online IDE</div>
+  </div>
+  <div class="badge">v1.0</div>
+</div>
+
+<div class="toolbar">
+  <div class="lang-badge">C Language</div>
+  <button class="run-btn" id="runBtn" onclick="runCode()">
+    <div class="spinner" id="spinner"></div>
+    <span id="runTxt">&#9654; Run</span>
+  </button>
+  <button class="clear-btn" onclick="clearAll()">Clear</button>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:6px;">
+    <div class="status-dot" id="statusDot"></div>
+    <span class="status-txt" id="statusTxt">Ready</span>
+  </div>
+</div>
+
+<div class="editor-area">
+  <div class="left-pane">
+    <div class="pane-header">
+      <div class="pane-dot" style="background:#f85149;"></div>
+      <div class="pane-dot" style="background:#f0883e;"></div>
+      <div class="pane-dot" style="background:#3fb950;"></div>
+      &nbsp; main.c
+    </div>
+    <div class="editor-container">
+      <div class="line-numbers" id="lineNums">
+        <span class="line-num">1</span>
+      </div>
+      <textarea class="code-editor" id="codeEditor" spellcheck="false" oninput="updateLines()">#include <stdio.h>
+
+int main() {
+    printf("Hello, World!\n");
+    printf("Welcome to Khedr C Compiler!\n");
+    return 0;
+}</textarea>
+    </div>
+    <div class="input-section">
+      <span class="input-label">stdin:</span>
+      <input class="stdin-input" id="stdinInput" type="text" placeholder="input for scanf() (optional)" />
+    </div>
+  </div>
+
+  <div class="right-pane">
+    <div class="pane-header">
+      <div class="pane-dot" style="background:#58a6ff;"></div>
+      &nbsp; output
+    </div>
+    <div class="output-area" id="outputArea">
+      <span class="output-placeholder">// Press &#9654; Run to execute your code...</span>
+    </div>
+  </div>
+</div>
+
+<div class="footer-bar">
+  <span>Mohamed Khedr &copy; 2025</span>
+  <span>&bull; Powered by JDoodle API</span>
+  <span id="execTime"></span>
+</div>
+
+<script>
+function updateLines() {
+  const editor = document.getElementById('codeEditor');
+  const lines = editor.value.split('\n').length;
+  const ln = document.getElementById('lineNums');
+  ln.innerHTML = Array.from({length: lines}, (_, i) =>
+    '<span class="line-num">' + (i+1) + '</span>'
+  ).join('');
+}
+
+updateLines();
+
+async function runCode() {
+  const code = document.getElementById('codeEditor').value.trim();
+  const stdin = document.getElementById('stdinInput').value;
+  const btn = document.getElementById('runBtn');
+  const spinner = document.getElementById('spinner');
+  const runTxt = document.getElementById('runTxt');
+  const out = document.getElementById('outputArea');
+  const statusTxt = document.getElementById('statusTxt');
+  const statusDot = document.getElementById('statusDot');
+  const execTime = document.getElementById('execTime');
+
+  if (!code) {
+    out.innerHTML = '<span class="output-error">Error: No code to compile.</span>';
+    return;
+  }
+
+  btn.disabled = true;
+  spinner.style.display = 'block';
+  runTxt.textContent = 'Compiling...';
+  statusTxt.textContent = 'Running...';
+  statusDot.style.background = '#f0883e';
+  statusDot.style.boxShadow = '0 0 6px #f0883eaa';
+  out.innerHTML = '<span class="output-info">// Compiling and running...</span>';
+  execTime.textContent = '';
+
+  const t0 = Date.now();
+
+  try {
+    const res = await fetch('https://api.jdoodle.com/v1/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        clientId: 'YOUR_CLIENT_ID',
+        clientSecret: 'YOUR_CLIENT_SECRET',
+        script: code,
+        stdin: stdin,
+        language: 'c',
+        versionIndex: '5'
+      })
+    });
+
+    const elapsed = ((Date.now() - t0) / 1000).toFixed(2);
+    if (!res.ok) throw new Error('API error ' + res.status);
+    const data = await res.json();
+    const output = data.output || '';
+
+    if (output.toLowerCase().includes('error') || output.toLowerCase().includes('warning')) {
+      out.innerHTML = '<span class="output-error">' + escHtml(output) + '</span>';
+      setStatus('Compile Error', '#f85149');
+    } else {
+      out.innerHTML = '<span class="output-success">// Compiled successfully (' + elapsed + 's)\n\n</span><span class="output-result">' + escHtml(output) + '</span>';
+      setStatus('Success', '#3fb950');
+      execTime.textContent = 'Execution time: ' + elapsed + 's';
+    }
+  } catch(e) {
+    out.innerHTML = '<span class="output-error">Connection error. Check your API keys or internet.</span>';
+    setStatus('Error', '#f85149');
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = 'none';
+    runTxt.textContent = '\u25B6 Run';
+  }
+}
+
+function setStatus(txt, color) {
+  document.getElementById('statusTxt').textContent = txt;
+  const dot = document.getElementById('statusDot');
+  dot.style.background = color;
+  dot.style.boxShadow = '0 0 6px ' + color + 'aa';
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function clearAll() {
+  document.getElementById('codeEditor').value = '';
+  document.getElementById('stdinInput').value = '';
+  document.getElementById('outputArea').innerHTML = '<span class="output-placeholder">// Press \u25B6 Run to execute your code...</span>';
+  document.getElementById('execTime').textContent = '';
+  setStatus('Ready', '#3fb950');
+  updateLines();
+}
+
+document.getElementById('codeEditor').addEventListener('keydown', function(e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = this.selectionStart;
+    this.value = this.value.substring(0, s) + '    ' + this.value.substring(this.selectionEnd);
+    this.selectionStart = this.selectionEnd = s + 4;
+    updateLines();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') runCode();
+});
+</script>
+</body>
+</html>
